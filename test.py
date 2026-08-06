@@ -1,34 +1,33 @@
 import numpy as np
 from scipy.stats import norm
 import matplotlib.pyplot as plt
+import pyvinecopulib as pv
 
 
-# Create two 2x2 matrices
-A = np.array([[.1,.2,.3]])
+a = np.array([1,2,3,0])
+b = np.array([4,5,3,0])
+c = np.array([4,5,1,2])
+# conditioning = np.setxor1d(a, b) #returns sorted array
+# conditionals = np.intersect1d(a, b, return_indices=True)
+# idxs = np.sort(conditionals[2])
+# print(conditioning, conditionals[2], b[idxs])
 
-B = np.array([[0.1, 1]])
+cops = np.array([[2, 1, 0, 0, 0, 0, 0],
+        [3, 1, 0, 0, 0, 0, 0],
+        [4, 1, 0, 0, 0, 0, 0],
+        [5, 3, 0, 0, 0, 0, 0],
+        [6, 1, 0, 0, 0, 0, 0]])
 
-# 1. Using the @ operator (Recommended)
-print(A.shape)
-print(B.shape)
-result = (A.T @ B)/np.square(A).T
-before = (A.T@B)
-
-
-def H(u, v, rho):
+def t_idx(t:int, dim:int)->int:
     '''
-    Equation 5 in Quasi-Bayes Meets Vines: https://arxiv.org/pdf/2406.12764
+    Finds the starting index of a tree along a flattened array of copulas.
+    '''
+    return int(t*(dim+1-(t+1)/2))
 
-    Inputs
-    u, v : both are real valued
-    ro : a real number on [0,1] to be optimised
 
-    Outputs: A value of H
+t=0
+d=5
+for i in range(15):
+    t += i//t_idx(t+1, d)
+    print(t, t_idx(t+1, d))
 
-    ''' 
-    if type(rho) == float:
-        return norm.cdf((norm.ppf(u) - rho*norm.ppf(v))/np.sqrt(1-np.square(rho)))
-    return norm.cdf((norm.ppf(u) - rho.T@norm.ppf(v))/np.sqrt(1-np.square(rho).T))
-print(H(norm.cdf(B), norm.cdf(B), A))
-
-# Output is [[19, 22], [43, 50]] for all three

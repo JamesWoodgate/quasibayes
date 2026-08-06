@@ -31,9 +31,6 @@ def alphan(n):
 def bg_copula(x, y, ro):
     return 1/(np.sqrt(1-np.square(ro)))*np.exp((np.square(x)-2*ro*x*y+np.square(y))/(2*(1-np.square(ro))))
 
-def cdf_recursion(P, n, y):
-    a = alphan(n)
-    return lambda ro, x:  (1-a)*P(ro, x) + a* H(P(ro, x), P(ro, y), ro)
 
 
 def crps_integral(cdf_grid: torch.Tensor, grid:torch.Tensor, ys:torch.Tensor)-> torch.Tensor: 
@@ -53,6 +50,10 @@ def crps_integral_rho(rho, cdf, grid:torch.Tensor, ys:torch.Tensor)-> torch.Tens
     '''
     return  np.trapezoid(np.square(cdf(rho, grid)-(grid>=ys).astype(float)), grid)
 
+def cdf_recursion(P, n, y):
+    a = alphan(n)
+    return lambda ro, x:  (1-a)*P(ro, x) + a* H(P(ro, x), P(ro, y), ro)
+
 def calc_cdf(ys, P0):
     n = len(ys)
     cdf = P0
@@ -61,7 +62,7 @@ def calc_cdf(ys, P0):
     return cdf
 
 
-#lambda rho: crps_integral_rho(rho, cdf, grid, ys)
+#lambda rho: crps_integral_rho(rho, cdf, grid, ys) 
  
 
 if __name__ == "__main__":
