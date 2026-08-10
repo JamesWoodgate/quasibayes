@@ -282,12 +282,14 @@ class conditional_vine_copula:
                 np.linspace(1e-10, value, n_points)
                 for value in data_ed
             ])
-            print(zero_to_data)
+            print("zero to data :",zero_to_data)
             numer_inputs = np.repeat(data[:, None, :], n_points, axis=1)
             print(numer_inputs)
             numer_inputs[:, :, ed_idx] = zero_to_data
             print(numer_inputs)
             numer_inputs = numer_inputs.reshape(-1, data.shape[1])
+
+
             print(numer_inputs)
             y = self.pdf(numer_inputs).reshape(data.shape[0], n_points)
             print(y)
@@ -390,6 +392,8 @@ if __name__ == "__main__":
     print("starting cdf")
     print("Numerical 1d implementation:", condcop.cdf_numerical(u))
     # print("My implementation value:", condcop.cdf_mc(u))
+
+
    
     #print("True cdf value:", cop3.cdf(u, N = 100000))
 
