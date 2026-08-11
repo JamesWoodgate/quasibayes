@@ -328,7 +328,7 @@ class conditional_vine_copula:
             for i, point in enumerate(data_ing):
                 conds[i*n_samples: (i+1)*n_samples] = np.repeat([point], n_samples, axis=0)
 
-            samples = self.vine.simulate_conditional(conds)
+            samples = self.vine.simulate_conditional(conds, True, num_threads=4)
             samples = samples.reshape((data.shape[0], n_samples, data.shape[1]))
 
             p = np.mean(np.all(np.less(samples[:, :, self.ed_set-1], data_ed[:, None, :]), axis=2), axis = 1)
@@ -390,7 +390,8 @@ if __name__ == "__main__":
     print(condcop.pdf(v))
 
     print("starting cdf")
-    print("Numerical 1d implementation:", condcop.cdf_numerical(u))
+    print("Numerical 1d implementation:", condcop.cdf_mc(u))
+    
     # print("My implementation value:", condcop.cdf_mc(u))
 
 
