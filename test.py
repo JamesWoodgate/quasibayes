@@ -1,33 +1,44 @@
 import numpy as np
-from scipy.stats import norm
-import matplotlib.pyplot as plt
 import pyvinecopulib as pv
+import torch
+import rbp
+import matplotlib.pyplot as plt
+import gymnasium as gym
 
+from order_test import conditional_vine_copula
+from scipy.stats import norm
+from scipy.stats import gaussian_kde
+from scipy.special import ndtr
 
-a = np.array([1,2,3,0])
-b = np.array([4,5,3,0])
-c = np.array([4,5,1,2])
-# conditioning = np.setxor1d(a, b) #returns sorted array
-# conditionals = np.intersect1d(a, b, return_indices=True)
-# idxs = np.sort(conditionals[2])
-# print(conditioning, conditionals[2], b[idxs])
+# env = gym.make('CartPole-v1', render_mode="human")
+env = gym.make("MountainCarContinuous-v0", render_mode="human", goal_velocity=0.1)  
+# Reset environment to start a new episode
+observation, info = env.reset(seed=123, options={"low": -0.7, "high": -0.5}) 
+# observation: what the agent can "see" - cart position, velocity
+# info: extra debugging information (usually not needed for basic learning)
 
-cops = np.array([[2, 1, 0, 0, 0, 0, 0],
-        [3, 1, 0, 0, 0, 0, 0],
-        [4, 1, 0, 0, 0, 0, 0],
-        [5, 3, 0, 0, 0, 0, 0],
-        [6, 1, 0, 0, 0, 0, 0]])
+print(f"Starting observation: {observation}")
 
-def t_idx(t:int, dim:int)->int:
-    '''
-    Finds the starting index of a tree along a flattened array of copulas.
-    '''
-    return int(t*(dim+1-(t+1)/2))
+n = 1000 #truncation limit
+obs_d = env.observation_space.shape[0]
+act_d = env.action_space.shape[0]
+episode_over = False
+total_reward = 0
 
+observations = np.zeros((n, obs_d))
+actions = np.zeros((n, act_d))
 
-t=0
-d=5
-for i in range(15):
-    t += i//t_idx(t+1, d)
-    print(t, t_idx(t+1, d))
+i=0
+while not episode_over:
+    # Choose an action: 0 = push cart left, 1 = push cart right
+    actions[i] = env.action_space.sample()  # Random action for now - real agents will be smarter!
 
+    # Take the action and see what happens
+    observations[i], reward, terminated, truncated, info = env.step(actions[i])
+
+    total_reward += reward
+    episode_over = terminated or truncated
+    i+=1
+print(i)
+print(f"Episode finished! Total reward: {total_reward}")
+env.close()

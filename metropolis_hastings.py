@@ -14,12 +14,12 @@ def metropolis_hastings(target: function, proposal: function, random_proposal: f
     gen = np.random.default_rng()
     chain = np.zeros((chain_length, len(initial_position)))
     chain[0] = initial_position
-
+    accept_count = 0
+    
     for i in range(1, chain_length):
         x_current = chain[i-1]
         x_dash = random_proposal(x_current) #Change this?
         a = get_alpha(x_dash, x_current)
-        #print(x_current, x_dash, a)
         chain[i] = gen.choice((x_dash, x_current), p = (a, 1-a))
 
     if burn_in is not None:

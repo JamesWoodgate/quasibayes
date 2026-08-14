@@ -256,8 +256,12 @@ class conditional_vine_copula:
         density = 1 # This expands out to nd automatically if data is nd
         h_evals, h_points = self.__eval_h_functions(data)
 
-        for i, cop in enumerate(self.subtrees_np):
-            density *= cop['pair_copula'].pdf(h_evals[h_points][i].T)
+        # for i, cop in enumerate(self.subtrees_np):
+        #     density *= cop['pair_copula'].pdf(h_evals[h_points][i].T)
+
+        for i, mask in enumerate(self.subtree_mask):
+            if mask:
+                density *= self.trees_np[i]['pair_copula'].pdf(h_evals[h_points][i].T)
 
         return density
     

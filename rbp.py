@@ -65,12 +65,10 @@ def normal_ppf(u):
     normal = torch.distributions.Normal(0.0, 1.0)
     return normal.icdf(u)
 
-def np_sigmoid(x):
-    return 1/(1+np.exp(-x))
 
 def R_BP_torch_edit(n, rho, p0_grid, P0_grid):
-    p = p0_grid #.clone() removing as may cause a memory leak?
-    P = P0_grid #.clone() This hopefully won't cause any autodif problems - let's test it!
+    p = p0_grid 
+    P = P0_grid 
 
     for i in range(n):
         alpha = 1 / (i + 2)
@@ -86,35 +84,15 @@ def R_BP_torch_edit(n, rho, p0_grid, P0_grid):
 
     return p, P
 
-def neg_log_like(theta, n, p0, P0):
-    '''
-    Calculates the negative log likelihood for an R-BP given observed values
-    and a prior distribution.
-
-    These observed values must be passed as their probability density 
-    under the prior distribution. (PDF and CDF)
-
-    '''
-
-    p = torch.from_numpy(p0)
-    P = torch.from_numpy(P0)
-
-    rho = 0.999 * torch.sigmoid(torch.from_numpy(theta))
-
-    p, _ = R_BP_torch_edit(n=n, rho=rho, p0_grid=p, P0_grid=P)
-    p_x = torch.clip(p, 1e-12, None).numpy() 
-
-    return float(np.sum(-np.log(p_x))) #Faster than torch for some reason...
 
 # R-BP
 def R_BP_density(n, rho, p0_grid, P0_grid, U = None):
     # p_0, P_0
     p = p0_grid
     P = P0_grid
-    if U == None:
+    if U is None:
         # update
         for i in range(n):
-
             # weight
             alpha = 1 / (i + 2)
 
@@ -186,6 +164,54 @@ def R_BP_coefs(rho, p0_obs, P0_obs):
 
     return U
 
+def R_BP_coefs_torch(rho, p0_obs, P0_obs):
+    p = p0_obs
+    P = P0_obs
+    n = len(p0_obs)
+    U = torch.zeros(n)
+    for i in range(n):
+
+        # weight
+        alpha = 1 / (i + 2)
+
+        u = P # P_{i-1}(x_grid) 
+        U[i] = P[i] #P_{i-1}(x_n)
+        
+
+        c_rho = gaussian_copula_density_torch(u, U[i], rho)
+        H_rho = gaussian_conditional_cdf_torch(u, U[i], rho)
+
+        p = p * ((1 - alpha) + alpha * c_rho)
+        P = (1 - alpha) * P + alpha * H_rho
+
+    return U
+
+def np_sigmoid(x):
+    return 1/(1+np.exp(-x))
+
+def neg_log_like(theta, n, p0, P0):
+    '''
+    Calculates the negative log likelihood for an R-BP given observed values
+    and a prior distribution.
+
+    These observed values must be passed as their probability density 
+    under the prior distribution. (PDF and CDF)
+
+    Faster using torch for calculations
+    '''
+
+    p = torch.from_numpy(p0)
+    P = torch.from_numpy(P0)
+
+    rho = 0.999 * torch.sigmoid(torch.from_numpy(theta))
+
+    p, _ = R_BP_torch_edit(n=n, rho=rho, p0_grid=p, P0_grid=P)
+    p_x = torch.clip(p, 1e-12, None).numpy() 
+
+    return float(np.sum(-np.log(p_x))) #Faster than using torch
+
+
+
 def estimate_rho_optim(n, p0, P0, max_iter=100, rho_0 = 0.6):
     '''
     Estimates the shape parameter rho in the R-BP algorithm via
@@ -193,9 +219,7 @@ def estimate_rho_optim(n, p0, P0, max_iter=100, rho_0 = 0.6):
 
     These observed values must be passed as their probability density 
     under the prior distribution. (PDF and CDF)
-
     --------------------------------------------------------------------
-
     n: int ; the number of observed values in the prior grid
     p0: float array ; the prior PDF evaluated at the observed values
     P0: float array ; the prior CDF evaluated at the observed values
@@ -218,8 +242,19 @@ def estimate_rho_optim(n, p0, P0, max_iter=100, rho_0 = 0.6):
 def fit_R_BP_marginals(p0_obs, P0_obs):
     n, d = p0_obs.shape
     rhos = np.zeros(d)
-    Us = np.zeros_like(p0_obs)
+    Us = np.zeros((n,d))
     for i in range(d):
         rhos[i] = estimate_rho_optim(n, p0_obs[:,i], P0_obs[:,i])
         Us[:, i] = R_BP_coefs(rhos[i], p0_obs[:,i], P0_obs[:,i])
+    return rhos, Us
+
+def fit_R_BP_marginals_torch(p0_obs, P0_obs):
+    n, d = p0_obs.shape
+    p = torch.from_numpy(p0_obs)
+    P = torch.from_numpy(P0_obs)
+    rhos = torch.zeros(d)
+    Us = torch.zeros((n,d))
+    for i in range(d):
+        rhos[i] = estimate_rho_optim(n, p0_obs[:,i], P0_obs[:,i])
+        Us[:, i] = R_BP_coefs_torch(rhos[i], p[:,i], P[:,i])
     return rhos, Us
